@@ -1,0 +1,684 @@
+** EX1
+
+SELECT ProductName, Price
+FROM Products
+WHERE Price > (
+    SELECT AVG(Price)
+    FROM Products
+)
+LIMIT 15;
+
+** EX2
+
+SELECT CONCAT(LastName,' ',FirstName) AS 'Nome'
+FROM Employees
+WHERE BirthDate < (
+    SELECT MAX(BirthDate)
+    FROM Employees
+)
+LIMIT 5;
+
+** EX3
+
+SELECT ProductName,
+       Price,
+       (
+           SELECT AVG(p2.Price)
+           FROM Products p2
+           WHERE p2.CategoryID = p1.CategoryID
+       ) AS 'Media da categoria'
+FROM Products p1
+LIMIT 10;
+
+** EX4
+
+SELECT CONCAT(CustomerName,'   ',Country) AS 'nome e país'
+FROM Customers
+WHERE Country = (
+    SELECT Country
+    FROM Suppliers
+    WHERE SupplierID = 1
+);
+
+** EX5
+
+SELECT ProductName,
+       Price,
+       Price * 10 AS 'Stock hipotético'
+FROM Products
+WHERE Price * 10 < (
+    SELECT MAX(Price)
+    FROM Products
+)
+LIMIT 12;
+
+** EX6
+
+SELECT CustomerName,
+       CONCAT(
+           'Última compra em: ',
+           (
+               SELECT MAX(OrderDate)
+               FROM Orders o
+               WHERE o.CustomerID = c.CustomerID
+           )
+       ) AS 'Última Compra'
+FROM Customers c
+LIMIT 8;
+
+** EX7
+
+SELECT OrderDetailID,
+       Quantity
+FROM OrderDetails
+WHERE Quantity = (
+    SELECT MAX(Quantity)
+    FROM OrderDetails
+)
+LIMIT 5;
+
+** EX8
+
+SELECT CONCAT(ShipperName,' - ',Phone) AS 'Transportadora'
+FROM Shippers
+WHERE ShipperID IN (
+    SELECT ShipperID
+    FROM Orders
+    WHERE CustomerID = 4
+)
+LIMIT 3;
+
+** EX9
+
+SELECT ProductName,
+       NovoPreco
+FROM (
+    SELECT ProductName,
+           Price * 0.80 AS NovoPreco
+    FROM Products
+) AS Desconto
+WHERE NovoPreco > 50
+LIMIT 10;
+
+** EX10
+
+SELECT CONCAT(ProductName,' - ',Unit) AS 'Produto'
+FROM Products
+WHERE SupplierID IN (
+    SELECT SupplierID
+    FROM Suppliers
+    WHERE City = 'London'
+);
+
+** EX11
+
+SELECT EmployeeID,
+       COUNT(*) AS TotalEncomendas
+FROM Orders
+WHERE OrderID IN (
+    SELECT OrderID
+    FROM OrderDetails
+    WHERE ProductID = (
+        SELECT ProductID
+        FROM Products
+        WHERE ProductName = 'Chais'
+    )
+)
+GROUP BY EmployeeID;
+
+** EX12
+
+SELECT City,
+       COUNT(CustomerID) AS TotalClientes
+FROM Customers
+WHERE City IN (
+    SELECT DISTINCT City
+    FROM Suppliers
+)
+GROUP BY City
+LIMIT 5;
+
+** EX13
+
+SELECT ProductID,
+       COUNT(*) AS TotalVendas
+FROM OrderDetails
+WHERE ProductID IN (
+    SELECT ProductID
+    FROM Products
+    WHERE CategoryID = (
+        SELECT CategoryID
+        FROM Categories
+        WHERE CategoryName = 'Beverages'
+    )
+)
+GROUP BY ProductID;
+
+** EX14
+
+SELECT
+CASE
+    WHEN TotalQuantidade > 50 THEN '>50'
+    ELSE '<=50'
+END AS Faixa,
+COUNT(*) AS TotalPedidos
+FROM (
+    SELECT OrderID,
+           SUM(Quantity) AS TotalQuantidade
+    FROM OrderDetails
+    GROUP BY OrderID
+) AS Pedidos
+GROUP BY Faixa;
+
+** EX15
+
+SELECT c.CategoryName,
+       COUNT(*) AS TotalProdutos
+FROM Categories c
+JOIN Products p
+ON c.CategoryID = p.CategoryID
+WHERE p.Price > (
+    SELECT AVG(p2.Price)
+    FROM Products p2
+    WHERE p2.CategoryID = p.CategoryID
+)
+GROUP BY c.CategoryName;
+
+** EX16
+
+SELECT ShipperID,
+       COUNT(*) AS TotalEncomendas
+FROM Orders o
+WHERE EXISTS (
+    SELECT *
+    FROM Orders
+    WHERE YEAR(OrderDate) = 1996
+      AND OrderID = o.OrderID
+)
+GROUP BY ShipperID;
+
+** EX17
+
+SELECT SupplierID,
+       COUNT(ProductID) AS TotalProdutos
+FROM Products
+WHERE SupplierID IN (
+    SELECT SupplierID
+    FROM Suppliers
+    WHERE Country IN (
+        SELECT Country
+        FROM Customers
+    )
+)
+GROUP BY SupplierID
+LIMIT 10;
+
+** EX18
+
+SELECT Country,
+       (
+           SELECT COUNT(*)
+           FROM Orders o
+           JOIN Customers c2
+           ON o.CustomerID = c2.CustomerID
+           WHERE c2.Country = c.Country
+       ) AS TotalEncomendas
+FROM Customers c
+GROUP BY Country;
+
+** EX19
+
+SELECT ProductID,
+       SUM(Quantity) AS TotalVendido
+FROM OrderDetails
+WHERE ProductID IN (
+    SELECT ProductID
+    FROM Products
+    WHERE Price > 20
+)
+GROUP BY ProductID
+ORDER BY TotalVendido DESC
+LIMIT 5;
+
+** EX20
+
+SELECT City,
+       COUNT(*) AS ClientesVIP
+FROM (
+    SELECT CustomerID,
+           City
+    FROM Customers
+    WHERE CustomerID IN (
+        SELECT CustomerID
+        FROM Orders
+        GROUP BY CustomerID
+        HAVING COUNT(*) > 3
+    )
+) AS VIP
+GROUP BY City;
+
+** EX21
+
+SELECT EmployeeID,
+       COUNT(*) AS TotalEncomendas
+FROM Orders
+GROUP BY EmployeeID
+HAVING COUNT(*) > (
+    SELECT AVG(Total)
+    FROM (
+        SELECT COUNT(*) AS Total
+        FROM Orders
+        GROUP BY EmployeeID
+    ) AS Media
+);
+
+** EX22
+
+SELECT CONCAT('Categoria: ', c.CategoryName) AS Categoria,
+       AVG(p.Price) AS MediaPreco
+FROM Categories c
+JOIN Products p
+ON c.CategoryID = p.CategoryID
+GROUP BY c.CategoryID, c.CategoryName
+HAVING AVG(p.Price) > (
+    SELECT AVG(Price)
+    FROM Products
+);
+
+** EX23
+
+SELECT Country,
+       COUNT(*) AS TotalClientes
+FROM Customers
+GROUP BY Country
+HAVING COUNT(*) = (
+    SELECT COUNT(*)
+    FROM Customers
+    WHERE Country = 'USA'
+);
+
+** EX24
+
+SELECT OrderID,
+       SUM(Quantity) AS TotalQuantidade
+FROM OrderDetails
+GROUP BY OrderID
+HAVING SUM(Quantity) > (
+    SELECT MAX(Quantity)
+    FROM OrderDetails
+);
+
+** EX25
+
+SELECT SupplierID,
+       COUNT(*) AS TotalProdutos
+FROM Products
+GROUP BY SupplierID
+HAVING COUNT(*) > ALL (
+    SELECT COUNT(*)
+    FROM Products p
+    JOIN Suppliers s
+    ON p.SupplierID = s.SupplierID
+    WHERE s.Country = 'UK'
+    GROUP BY p.SupplierID
+);
+
+** EX26
+
+SELECT CustomerID,
+       COUNT(*) AS TotalEncomendas
+FROM Orders
+GROUP BY CustomerID
+HAVING COUNT(*) > (
+    SELECT COUNT(*)
+    FROM Orders
+    WHERE CustomerID = 1
+)
+LIMIT 5;
+
+** EX27
+
+SELECT CategoryID,
+       MAX(Price) AS MaiorPreco
+FROM Products
+GROUP BY CategoryID
+HAVING MAX(Price) < (
+    SELECT 100
+);
+
+** EX28
+
+SELECT EmployeeID,
+       COUNT(*) AS TotalEncomendas
+FROM Orders
+GROUP BY EmployeeID
+HAVING EXISTS (
+    SELECT *
+    FROM Orders
+    WHERE OrderDate = '1996-07-04'
+);
+
+** EX29
+
+SELECT ProductID,
+       SUM(Quantity) AS TotalVendido
+FROM OrderDetails
+GROUP BY ProductID
+HAVING SUM(Quantity) > (
+    SELECT SUM(Quantity)
+    FROM OrderDetails
+    WHERE ProductID = (
+        SELECT ProductID
+        FROM Products
+        WHERE ProductName = 'Tofu'
+    )
+);
+
+** EX30
+
+SELECT City,
+       COUNT(*) AS TotalFornecedores
+FROM Suppliers
+GROUP BY City
+HAVING COUNT(*) = (
+    SELECT COUNT(*)
+    FROM Shippers
+);
+
+** EX31
+
+CREATE TABLE Produtos_FornecedoresEUA AS
+SELECT *
+FROM Products
+WHERE SupplierID IN (
+    SELECT SupplierID
+    FROM Suppliers
+    WHERE Country = 'USA'
+);
+
+** EX32
+
+CREATE TABLE Clientes_Compradores AS
+SELECT *
+FROM Customers
+WHERE CustomerID IN (
+    SELECT CustomerID
+    FROM Orders
+);
+
+** EX33
+
+CREATE TABLE Produtos_AcimaDaMedia AS
+SELECT ProductName,
+       Price
+FROM Products
+WHERE Price > (
+    SELECT AVG(Price)
+    FROM Products
+);
+
+** EX34
+
+CREATE TABLE Equipa_Londres AS
+SELECT CONCAT(e.LastName,' ',e.FirstName) AS Nome
+FROM Employees e
+WHERE EXISTS (
+    SELECT *
+    FROM Orders o
+    JOIN Customers c
+    ON o.CustomerID = c.CustomerID
+    WHERE o.EmployeeID = e.EmployeeID
+      AND c.City = 'London'
+);
+
+** EX35
+
+CREATE TABLE Encomendas_Volumosas AS
+SELECT *
+FROM (
+    SELECT OrderID,
+           SUM(Quantity) AS TotalQuantidade
+    FROM OrderDetails
+    GROUP BY OrderID
+) AS Encomendas
+WHERE TotalQuantidade > 100;
+
+** EX36
+
+CREATE TABLE Ultimas_Encomendas AS
+SELECT *
+FROM Orders o1
+WHERE OrderDate = (
+    SELECT MAX(o2.OrderDate)
+    FROM Orders o2
+    WHERE o2.CustomerID = o1.CustomerID
+);
+
+** EX37
+
+CREATE TABLE Categorias_Sem_Produtos AS
+SELECT *
+FROM Categories
+WHERE CategoryID NOT IN (
+    SELECT CategoryID
+    FROM Products
+);
+
+** EX38
+
+CREATE TABLE Super_Clientes AS
+SELECT *
+FROM Customers
+WHERE CustomerID > ALL (
+    SELECT EmployeeID
+    FROM Employees
+)
+LIMIT 5;
+
+** EX39
+
+CREATE TABLE Tabela_Auditoria AS
+SELECT ProductName,
+       Price,
+       (
+           SELECT COUNT(*)
+           FROM Products
+       ) AS TotalProdutos
+FROM Products;
+
+** EX40
+
+CREATE TABLE Logistica_Ativa AS
+SELECT *
+FROM Shippers
+WHERE ShipperID IN (
+    SELECT DISTINCT ShipperID
+    FROM Orders
+    WHERE OrderID IN (
+        SELECT OrderID
+        FROM OrderDetails
+        WHERE ProductID IN (
+            SELECT ProductID
+            FROM Products
+            WHERE CategoryID = (
+                SELECT CategoryID
+                FROM Categories
+                WHERE CategoryName = 'Seafood'
+            )
+        )
+    )
+);
+
+** EX41
+
+SELECT CONCAT(c.CustomerName,' - ',c.City) AS Cliente,
+       COUNT(o.OrderID) AS TotalCompras
+FROM Customers c
+JOIN Orders o
+ON c.CustomerID = o.CustomerID
+GROUP BY c.CustomerID, c.CustomerName, c.City
+HAVING COUNT(o.OrderID) > (
+    SELECT AVG(Total)
+    FROM (
+        SELECT COUNT(*) AS Total
+        FROM Orders o2
+        JOIN Customers c2
+        ON o2.CustomerID = c2.CustomerID
+        WHERE c2.City = c.City
+        GROUP BY o2.CustomerID
+    ) AS MediaCidade
+)
+LIMIT 5;
+
+** EX42
+
+CREATE TABLE Relatorio_Precos AS
+SELECT ProductName,
+       Price,
+       Price - (
+           SELECT AVG(Price)
+           FROM Products
+       ) AS 'Diferença para a Média'
+FROM Products
+LIMIT 20;
+
+** EX43
+
+SELECT CONCAT('Categoria: ', c.CategoryName) AS Categoria,
+       COUNT(p.ProductID) AS TotalProdutos
+FROM Categories c
+JOIN Products p
+ON c.CategoryID = p.CategoryID
+WHERE c.CategoryID IN (
+    SELECT CategoryID
+    FROM Products
+    WHERE Price > 50
+)
+GROUP BY c.CategoryID, c.CategoryName;
+
+** EX44
+
+CREATE TABLE Funcionarios_Destaque AS
+SELECT EmployeeID,
+       COUNT(*) AS TotalEncomendas
+FROM Orders
+GROUP BY EmployeeID
+HAVING COUNT(*) > (
+    SELECT COUNT(*)
+    FROM Orders
+    WHERE EmployeeID = 3
+);
+
+** EX45
+
+SELECT CONCAT(ProductName,' - Ação Necessária') AS Produto
+FROM (
+    SELECT p.ProductName,
+           od.Quantity AS StockPendente
+    FROM OrderDetails od
+    JOIN Products p
+    ON od.ProductID = p.ProductID
+) AS Pendencias
+ORDER BY StockPendente DESC
+LIMIT 10;
+
+** EX46
+
+SELECT s.SupplierName,
+       COUNT(*) AS TotalProdutos
+FROM Suppliers s
+JOIN Products p
+ON s.SupplierID = p.SupplierID
+WHERE p.CategoryID = (
+    SELECT CategoryID
+    FROM Categories
+    WHERE CategoryName = 'Condiments'
+)
+GROUP BY s.SupplierID, s.SupplierName
+HAVING COUNT(*) > 1;
+
+** EX47
+
+SELECT CONCAT(
+           'Novo Preço: ',
+           ROUND(Price * 1.05,2)
+       ) AS NovoPreco
+FROM Products p
+WHERE EXISTS (
+    SELECT *
+    FROM Suppliers s
+    WHERE s.SupplierID = p.SupplierID
+      AND s.Country IN (
+          'UK',
+          'Germany',
+          'France',
+          'Spain',
+          'Italy',
+          'Sweden',
+          'Norway',
+          'Denmark',
+          'Netherlands',
+          'Finland'
+      )
+)
+LIMIT 15;
+
+** EX48
+
+CREATE TABLE Estatistica_Cidades AS
+SELECT City,
+       COUNT(*) AS TotalClientes,
+       (
+           SELECT COUNT(*)
+           FROM Customers
+       ) AS TotalGeral
+FROM Customers
+GROUP BY City;
+
+** EX49
+
+SELECT CONCAT(
+           YEAR(OrderDate),
+           ' - Total: ',
+           COUNT(*)
+       ) AS Resultado
+FROM Orders
+GROUP BY YEAR(OrderDate)
+HAVING COUNT(*) > (
+    SELECT COUNT(*)
+    FROM Orders
+    WHERE YEAR(OrderDate) = 1997
+)
+LIMIT 3;
+
+** EX50
+
+CREATE TABLE Relatorio_Diretoria AS
+SELECT CONCAT(
+           e.LastName,
+           ' ',
+           e.FirstName
+       ) AS Funcionario,
+       COUNT(DISTINCT od.ProductID) AS TotalItens
+FROM Employees e
+JOIN Orders o
+ON e.EmployeeID = o.EmployeeID
+JOIN OrderDetails od
+ON o.OrderID = od.OrderID
+WHERE o.CustomerID IN (
+    SELECT CustomerID
+    FROM Customers
+    WHERE Country = 'USA'
+)
+GROUP BY e.EmployeeID, e.LastName, e.FirstName
+HAVING COUNT(DISTINCT od.ProductID) > (
+    SELECT AVG(Itens)
+    FROM (
+        SELECT COUNT(DISTINCT od2.ProductID) AS Itens
+        FROM Orders o2
+        JOIN OrderDetails od2
+        ON o2.OrderID = od2.OrderID
+        GROUP BY o2.OrderID
+    ) AS MediaItens
+)
+LIMIT 3;
